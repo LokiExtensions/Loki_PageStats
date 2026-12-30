@@ -1,6 +1,6 @@
 {
     "name": "loki/magento2-page-stats",
-    "version": "0.0.3",
+    "version": "1.0.0",
     "description": "Developer tool to report various page loading statistics",
     "type": "magento2-module",
     "require": {
