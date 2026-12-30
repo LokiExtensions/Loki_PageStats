@@ -24,7 +24,7 @@ for (const theme of THEMES) {
                 });
             });
 
-            await configure(page, {theme});
+            await configure({theme});
             await openTestPage(page);
             await expect.poll(() => getStatValue(page, 'script-size')).toMatch(/^\d+ B(?: known; \d+ unknown)?$/);
 

@@ -7,7 +7,7 @@ const verifyFpcHit = process.env.PAGE_STATS_VERIFY_FPC_HIT === '1';
 for (const theme of THEMES) {
     test.describe(`Loki page stats (${theme})`, () => {
         test.beforeEach(async ({page}) => {
-            await configure(page, {theme});
+            await configure({theme});
             await openTestPage(page);
         });
 
@@ -89,7 +89,7 @@ for (const theme of THEMES) {
         });
 
         test('disabled configuration emits neither panel nor its assets', async ({page}) => {
-            await configure(page, {theme, config: {'loki_page_stats/general/enabled': 0}});
+            await configure({theme, config: {'loki_page_stats/general/enabled': 0}});
             await page.goto('/');
             await expect(page.locator('[data-loki-page-stats]')).toHaveCount(0);
             await expect(page.locator('script[src*="Loki_PageStats"], link[href*="Loki_PageStats"]')).toHaveCount(0);
