@@ -4,13 +4,23 @@
         "Magento_Config",
         "Magento_Store"
     ],
-    "modules": [],
+    "modules": [
+        "Magento_Backend",
+        "Magento_Config",
+        "Magento_Store"
+    ],
     "components": [],
-    "config": [],
+    "config": [
+        {
+            "path": "loki_page_stats/general/enabled",
+            "label": "General > Enable Page Statistics",
+            "description": ""
+        }
+    ],
     "tests": {
         "unit": 0,
-        "integration": 8,
-        "functional": 5
+        "integration": 13,
+        "functional": 20
     },
     "phpcs_severity": "1",
     "module_name": "Loki_PageStats",
