@@ -2,6 +2,8 @@ import {openTestPage} from '@loki/open-test-page';
 import {test, expect} from '@loki/test';
 import {configure, getStatValue, STATISTICS, THEMES} from './helpers/configure';
 
+const verifyFpcHit = process.env.PAGE_STATS_VERIFY_FPC_HIT === '1';
+
 for (const theme of THEMES) {
     test.describe(`Loki page stats (${theme})`, () => {
         test.beforeEach(async ({page}) => {
@@ -43,6 +45,54 @@ for (const theme of THEMES) {
 
             const scriptCount = parseInt(await getStatValue(page, 'script-count'), 10);
             expect(scriptCount).toBeGreaterThan(0);
+        });
+
+        test('refresh and dismiss work with keyboard focus', async ({page}) => {
+            const box = page.getByRole('region', {name: 'Page statistics'});
+            await expect(box.getByRole('status')).toHaveText('Snapshot ready');
+            const refresh = box.getByRole('button', {name: 'Refresh snapshot'});
+            await refresh.focus();
+            await page.keyboard.press('Enter');
+            await expect(box.getByRole('status')).toHaveText('Snapshot refreshed');
+            await expect(refresh).toBeFocused();
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Space');
+            await expect(box).toBeHidden();
+            expect(await page.evaluate(() => document.activeElement?.closest('[data-loki-page-stats]'))).toBeNull();
+        });
+
+        test(verifyFpcHit
+            ? 'initializes on a confirmed Magento full-page-cache HIT'
+            : 'initializes on repeated storefront visits', async ({page}) => {
+            const cacheResults: string[] = [];
+            for (let visit = 0; visit < 3; visit++) {
+                const response = await page.goto('/');
+                expect(response).not.toBeNull();
+                const cacheResult = await response!.headerValue('x-magento-cache-debug');
+                cacheResults.push(cacheResult ?? 'debug header unavailable');
+                const box = page.getByRole('region', {name: 'Page statistics'});
+                await expect(box.getByRole('status')).toHaveText('Snapshot ready');
+                await expect(box).toHaveCount(1);
+                await expect(box.locator('#loki-page-stats-dom-complete')).toHaveText(/^\d+ ms$/);
+                if (!verifyFpcHit || cacheResult === 'HIT') {
+                    await box.getByRole('button', {name: 'Refresh snapshot'}).click();
+                    await expect(box.getByRole('status')).toHaveText('Snapshot refreshed');
+                    if (verifyFpcHit) {
+                        break;
+                    }
+                }
+            }
+            if (verifyFpcHit) {
+                expect(cacheResults, 'Requires enabled FPC and X-Magento-Cache-Debug (built-in cache: developer mode)')
+                    .toContain('HIT');
+            }
+        });
+
+        test('disabled configuration emits neither panel nor its assets', async ({page}) => {
+            await configure(page, {theme, config: {'loki_page_stats/general/enabled': 0}});
+            await page.goto('/');
+            await expect(page.locator('[data-loki-page-stats]')).toHaveCount(0);
+            await expect(page.locator('script[src*="Loki_PageStats"], link[href*="Loki_PageStats"]')).toHaveCount(0);
         });
     });
 }

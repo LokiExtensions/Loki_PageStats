@@ -17,7 +17,8 @@ class StatsTemplateTest extends TestCase
     public function testRendersStatisticLabel(string $label, string $id): void
     {
         $this->assertMatchesRegularExpression(
-            '#<dt>' . preg_quote($label, '#') . '</dt>\s*<dd id="' . preg_quote($id, '#') . '"></dd>#',
+            '#<dt>' . preg_quote($label, '#') . '</dt>\s*<dd id="'
+            . preg_quote($id, '#') . '">Waiting for page load</dd>#',
             $this->render()
         );
     }
@@ -28,33 +29,51 @@ class StatsTemplateTest extends TestCase
     public static function getStatisticData(): array
     {
         return [
-            ['Body size', 'loki-page-stats-body-size'],
+            ['Document decoded size', 'loki-page-stats-body-size'],
             ['DOM complete', 'loki-page-stats-dom-complete'],
             ['Elements found', 'loki-page-stats-element-count'],
-            ['Event counts', 'loki-page-stats-events'],
-            ['Script count', 'loki-page-stats-script-count'],
-            ['Script size', 'loki-page-stats-script-size'],
+            ['Recorded event occurrences', 'loki-page-stats-events'],
+            ['Recorded external scripts', 'loki-page-stats-script-count'],
+            ['Recorded script decoded size', 'loki-page-stats-script-size'],
         ];
     }
 
-    public function testRendersFixedPositionStyle(): void
+    public function testRendersExternalStylesheetWithoutInlineStyles(): void
     {
         $html = $this->render();
 
-        $this->assertStringContainsString('<div class="loki-page-stats">', $html);
-        $this->assertStringContainsString('.loki-page-stats {', $html);
-        $this->assertStringContainsString('position: fixed;', $html);
-        $this->assertSame(1, substr_count($html, '<style>'));
+        $this->assertStringContainsString('<section class="loki-page-stats"', $html);
+        $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="[^"]+/Loki_PageStats/css/stats.css">#', $html);
+        $this->assertStringNotContainsString('<style', $html);
+        $this->assertStringNotContainsString(' style=', $html);
     }
 
-    public function testRendersStatsScript(): void
+    public function testRendersDeferredExternalScriptWithoutInlineCode(): void
     {
         $html = $this->render();
 
-        $this->assertSame(1, substr_count($html, '<script>'));
-        $this->assertStringContainsString("performance.getEntriesByType('navigation')", $html);
-        $this->assertStringContainsString("performance.getEntriesByType('resource')", $html);
-        $this->assertStringContainsString("document.getElementById('loki-page-stats-' + name)", $html);
+        $this->assertSame(1, substr_count($html, '<script '));
+        $this->assertMatchesRegularExpression(
+            '#<script src="[^"]+/Loki_PageStats/js/stats.js" defer></script>#',
+            $html
+        );
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringNotContainsString('onclick=', $html);
+    }
+
+    public function testRendersAccessibleManualControlsAndTimingLimitations(): void
+    {
+        $html = $this->render();
+
+        $this->assertStringContainsString(
+            'aria-label="Page statistics"',
+            html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+        );
+        $this->assertStringContainsString('type="button" data-action="refresh" disabled', $html);
+        $this->assertStringContainsString('type="button" data-action="dismiss"', $html);
+        $this->assertStringContainsString('role="status" aria-atomic="true"', $html);
+        $this->assertStringContainsString('not inline scripts', $html);
+        $this->assertStringContainsString('cross-origin timing restrictions', $html);
     }
 
     private function render(): string

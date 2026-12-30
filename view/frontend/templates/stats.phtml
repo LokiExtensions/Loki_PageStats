@@ -1,83 +1,51 @@
 <?php
 declare(strict_types=1);
 
-/** @version 0.0.3 */
-
+use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
+/** @var Escaper $escaper */
 ?>
-<div class="loki-page-stats">
+<section class="loki-page-stats"
+         data-loki-page-stats
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Page statistics')) ?>"
+         data-unavailable="<?= $escaper->escapeHtmlAttr(__('Unavailable')) ?>"
+         data-size-unavailable="<?= $escaper->escapeHtmlAttr(__('Unavailable (zero or hidden)')) ?>"
+         data-partial="<?= $escaper->escapeHtmlAttr(__('%1 B known; %2 unknown')) ?>"
+         data-ready="<?= $escaper->escapeHtmlAttr(__('Snapshot ready')) ?>"
+         data-refreshed="<?= $escaper->escapeHtmlAttr(__('Snapshot refreshed')) ?>">
+    <h2><?= $escaper->escapeHtml(__('Page statistics')) ?></h2>
     <dl>
-        <dt>Body size</dt>
-        <dd id="loki-page-stats-body-size"></dd>
-        <dt>DOM complete</dt>
-        <dd id="loki-page-stats-dom-complete"></dd>
-        <dt>Elements found</dt>
-        <dd id="loki-page-stats-element-count"></dd>
-        <dt>Event counts</dt>
-        <dd id="loki-page-stats-events"></dd>
-        <dt>Script count</dt>
-        <dd id="loki-page-stats-script-count"></dd>
-        <dt>Script size</dt>
-        <dd id="loki-page-stats-script-size"></dd>
+        <dt><?= $escaper->escapeHtml(__('Document decoded size')) ?></dt>
+        <dd id="loki-page-stats-body-size"><?= $escaper->escapeHtml(__('Waiting for page load')) ?></dd>
+        <dt><?= $escaper->escapeHtml(__('DOM complete')) ?></dt>
+        <dd id="loki-page-stats-dom-complete"><?= $escaper->escapeHtml(__('Waiting for page load')) ?></dd>
+        <dt><?= $escaper->escapeHtml(__('Elements found')) ?></dt>
+        <dd id="loki-page-stats-element-count"><?= $escaper->escapeHtml(__('Waiting for page load')) ?></dd>
+        <dt><?= $escaper->escapeHtml(__('Recorded event occurrences')) ?></dt>
+        <dd id="loki-page-stats-events"><?= $escaper->escapeHtml(__('Waiting for page load')) ?></dd>
+        <dt><?= $escaper->escapeHtml(__('Recorded external scripts')) ?></dt>
+        <dd id="loki-page-stats-script-count"><?= $escaper->escapeHtml(__('Waiting for page load')) ?></dd>
+        <dt><?= $escaper->escapeHtml(__('Recorded script decoded size')) ?></dt>
+        <dd id="loki-page-stats-script-size"><?= $escaper->escapeHtml(__('Waiting for page load')) ?></dd>
     </dl>
-
-</div>
-
-<style>
-    .loki-page-stats {
-        position: fixed;
-        bottom: 10px;
-        right: 10px;
-        border: 1px solid #aaa;
-        background-color: white;
-        padding: 10px;
-        box-shadow: 1px 1px 10px;
-        font-size: 0.8rem;
-        width: auto;
-    }
-
-    .loki-page-stats dl {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .loki-page-stats dt {
-        padding-right: 10px;
-    }
-</style>
-
-<script>
-    (function() {
-        setTimeout(() => {
-            function getElement(name) {
-                return document.getElementById('loki-page-stats-' + name);
-            }
-
-            const data = performance.getEntriesByType('navigation');
-            if (!data || !data[0]) {
-                return;
-            }
-
-            getElement('body-size').innerHTML = Math.round(data[0].decodedBodySize / 1000) + ' Kb';
-            getElement('dom-complete').innerHTML = Math.round(data[0].domInteractive) + ' ms';
-            getElement('element-count').innerHTML = document.getElementsByTagName('*').length;
-            getElement('events').innerHTML = performance.eventCounts.size;
-
-            let scriptCount = 0;
-            let scriptSize = 0;
-            performance.getEntriesByType('resource').forEach((item) => {
-                if (item.initiatorType !== 'script') {
-                    return;
-                }
-
-                scriptCount++;
-                scriptSize = scriptSize + item.decodedBodySize;
-            });
-
-            getElement('script-count').innerHTML = scriptCount;
-            getElement('script-size').innerHTML = Math.round(scriptSize / 1000) + ' Kb';
-        }, 10);
-    })();
-</script>
+    <p><?= $escaper->escapeHtml(__('One snapshot after page load. Refresh manually for later changes.')) ?></p>
+    <p><?= $escaper->escapeHtml(__(
+        'B means bytes, not bits. Sizes are decoded, not network transfer sizes. '
+        . 'Resource Timing includes only recorded external scripts, not inline scripts; '
+        . 'buffer limits and browser restrictions may omit entries. '
+        . 'Zero sizes may mean empty or hidden data, including cross-origin timing restrictions.'
+    )) ?></p>
+    <button type="button" data-action="refresh" disabled>
+        <?= $escaper->escapeHtml(__('Refresh snapshot')) ?>
+    </button>
+    <button type="button" data-action="dismiss">
+        <?= $escaper->escapeHtml(__('Dismiss statistics')) ?>
+    </button>
+    <p role="status" aria-atomic="true" data-status>
+        <?= $escaper->escapeHtml(__('Waiting for page load')) ?>
+    </p>
+</section>
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Loki_PageStats::css/stats.css')) ?>">
+<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Loki_PageStats::js/stats.js')) ?>" defer></script>

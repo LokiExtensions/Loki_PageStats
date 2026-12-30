@@ -25,7 +25,7 @@ trait LayoutLoader
         $pageFactory = $objectManager->get(PageFactory::class);
 
         /** @var Page $page */
-        $page = $pageFactory->create(true);
+        $page = $pageFactory->create(true, ['isIsolated' => true]);
         $page->getConfig()->setPageLayout('1column');
         $page->addHandle($handles);
 

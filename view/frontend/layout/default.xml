@@ -3,7 +3,8 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceContainer name="before.body.end">
-            <block name="loki.page-stats" template="Loki_PageStats::stats.phtml"/>
+            <block name="loki.page-stats" template="Loki_PageStats::stats.phtml"
+                   ifconfig="loki_page_stats/general/enabled"/>
         </referenceContainer>
     </body>
 </page>

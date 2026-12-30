@@ -26,7 +26,7 @@ for (const theme of THEMES) {
 
             await configure(page, {theme});
             await openTestPage(page);
-            await expect.poll(() => getStatValue(page, 'script-size')).toMatch(/^\d+ Kb$/);
+            await expect.poll(() => getStatValue(page, 'script-size')).toMatch(/^\d+ B(?: known; \d+ unknown)?$/);
 
             const cspViolations = await page.evaluate(() => (window as any).lokiCspViolations);
             expect(cspViolations, 'CSP violations').toEqual([]);
